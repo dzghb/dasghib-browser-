@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مرورگر دضغیب | سرعت، حریم خصوصی و عبور از محدودیت‌ها</title>
+    <!-- لود تیلویند برای طراحی کاملاً ریسپانسیو -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- فونت وزیرمتن برای تایپوگرافی استاندارد فارسی -->
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #05070c;
+            --glass-bg: rgba(24, 29, 40, 0.48);
+            --glass-bg-hover: rgba(38, 46, 62, 0.58);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-border-hover: rgba(255, 255, 255, 0.22);
+        }
+
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: var(--bg-dark);
+            color: #e2e8f0;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* شبکه نقطه‌ای ظریف پس‌زمینه */
+        .bg-grid-pattern {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+
+        /* گوی‌های نورانی متحرک در پس‌زمینه برای عمق دادن به شیشه مات */
+        .ambient-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(110px);
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.35;
+            animation: floatOrb 18s ease-in-out infinite alternate;
+        }
+
+        .orb-1 {
+            width: 480px;
+            height: 480px;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.35), transparent 70%);
+            top: -120px;
+            right: -100px;
+        }
+
+        .orb-2 {
+            width: 520px;
+            height: 520px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.28), transparent 70%);
+            bottom: 10%;
+            left: -140px;
+            animation-delay: -6s;
+        }
+
+        .orb-3 {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(20, 184, 166, 0.22), transparent 70%);
+            top: 45%;
+            right: 25%;
+            animation-delay: -11s;
+        }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(-30px, 40px) scale(1.08); }
+            100% { transform: translate(25px, -25px) scale(0.95); }
+        }
+
+        /* کلاس اصلی شیشه مات دارک مود با افکت روشن شدن موضعی هنگام حرکت موس */
+        .glass-card {
+            position: relative;
+            background: linear-gradient(145deg, rgba(30, 36, 48, 0.52), rgba(13, 16, 24, 0.68));
+            backdrop-filter: blur(22px) saturate(135%);
+            -webkit-backdrop-filter: blur(22px) saturate(135%);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 0.35s ease,
+                        background 0.35s ease,
+                        box-shadow 0.35s ease;
+            overflow: hidden;
+        }
+
+        /* لایه نور ملایم دنبال‌کننده موس روی سطح شیشه */
+        .glass-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: radial-gradient(
+                420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+                rgba(255, 255, 255, 0.11),
+                rgba(148, 163, 184, 0.03) 40%,
+                transparent 70%
+            );
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* درخشش ظریف لبه‌ها هنگام هاور */
+        .glass-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1px;
+            background: radial-gradient(
+                260px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+                rgba(255, 255, 255, 0.32),
+                transparent 65%
+            );
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .glass-card:hover {
+            background: linear-gradient(145deg, rgba(44, 53, 70, 0.6), rgba(20, 25, 36, 0.72));
+            border-color: var(--glass-border-hover);
+            transform: translateY(-4px);
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        }
+
+        .glass-card:hover::before,
+        .glass-card:hover::after {
+            opacity: 1;
+        }
+
+        .glass-card > * {
+            position: relative;
+            z-index: 3;
+        }
+
+        /* تیتر متالیک درخشان */
+        .text-chrome {
+            background: linear-gradient(180deg, #ffffff 0%, #dbeafe 45%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* دکمه‌های شیشه‌ای و اصلی */
+        .btn-glow-primary {
+            position: relative;
+            background: linear-gradient(135deg, #f8fafc 0%, #cbd5e1 100%);
+            color: #05070c;
+            box-shadow: 0 10px 30px rgba(226, 232, 240, 0.18), inset 0 1px 0 #ffffff;
+            transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            overflow: hidden;
+        }
+
+        .btn-glow-primary:hover {
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 16px 38px rgba(226, 232, 240, 0.32), inset 0 1px 0 #ffffff;
+            background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 100%);
+        }
+
+        .btn-glow-glass {
+            background: linear-gradient(145deg, rgba(45, 55, 72, 0.5), rgba(15, 23, 42, 0.65));
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #f1f5f9;
+            transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .btn-glow-glass:hover {
+            background: linear-gradient(145deg, rgba(71, 85, 105, 0.62), rgba(30, 41, 59, 0.78));
+            border-color: rgba(255, 255, 255, 0.28);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+        }
+
+        /* تب‌های فعال */
+        .pill-active {
+            background: rgba(255, 255, 255, 0.14) !important;
+            border-color: rgba(56, 189, 248, 0.45) !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.15);
+        }
+
+        /* انیمیشن ظاهر شدن هنگام اسکرول */
+        .reveal {
+            opacity: 0;
+            transform: translateY(28px);
+            transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* انیمیشن نوار اسکرول صفحه */
+        #scrollProgress {
+            position: fixed;
+            top: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #38bdf8, #a78bfa, #f8fafc);
+            z-index: 100;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        /* نوار اسکرول سفارشی */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #05070c; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+    </style>
+</head>
+<body class="bg-grid-pattern min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-white">
+
+    <!-- خط پیشرفت اسکرول -->
+    <div id="scrollProgress"></div>
+
+    <!-- گوی‌های نورانی پس‌زمینه -->
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+
+    <!-- هدر شیشه‌ای چسبان -->
+    <header class="sticky top-0 z-50 backdrop-blur-2xl bg-[#05070c]/70 border-b border-white/10">
+        <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+            <!-- لوگو و نام -->
+            <a href="#" class="flex items-center gap-3 group">
+                <div class="w-10 h-10 rounded-2xl glass-card flex items-center justify-center group-hover:scale-105 transition">
+                    <svg class="w-5 h-5 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-extrabold text-lg tracking-tight text-white block leading-none">دضغیب</span>
+                    <span class="text-[11px] text-cyan-400/90 font-medium">Dazghib Browser • Beta</span>
+                </div>
+            </a>
+
+            <!-- منوی دسکتاپ -->
+            <nav class="hidden lg:flex items-center gap-6 text-sm text-slate-300">
+                <a href="#features" class="hover:text-white transition">امکانات کامل</a>
+                <a href="#deepdive" class="hover:text-white transition">بررسی فنی</a>
+                <a href="#webstore" class="hover:text-white transition">وب‌استور (+۳۲)</a>
+                <a href="#compare" class="hover:text-white transition">مقایسه</a>
+                <a href="#download-center" class="hover:text-white transition">دانلود و نصب</a>
+                <a href="#faq" class="hover:text-white transition">سوالات متداول</a>
+            </nav>
+
+            <!-- دکمه اقدام و منوی موبایل -->
+            <div class="flex items-center gap-2.5">
+                <a href="#download-center" class="btn-glow-primary px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold">
+                    دریافت نسخه بتا
+                </a>
+                <button type="button" onclick="toggleMobileMenu()" aria-label="منو"
+                    class="lg:hidden p-2.5 rounded-xl glass-card text-slate-200 cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- منوی کشویی موبایل -->
+        <div id="mobileMenu" class="hidden lg:hidden border-t border-white/10 bg-[#070a12]/95 backdrop-blur-2xl px-4 py-4 space-y-2 text-sm">
+            <a href="#features" onclick="toggleMobileMenu()" class="block px-3 py-2.5 rounded-xl hover:bg-white/10 text-slate-200">امکانات کامل</a>
+            <a href="#deepdive" onclick="toggleMobileMenu()" class="block px-3 py-2.5 rounded-xl hover:bg-white/10 text-slate-200">بررسی فنی و مدیا</a>
+            <a href="#webstore" onclick="toggleMobileMenu()" class="block px-3 py-2.5 rounded-xl hover:bg-white/10 text-slate-200">دضغیب وب‌استور (+۳۲)</a>
+            <a href="#compare" onclick="toggleMobileMenu()" class="block px-3 py-2.5 rounded-xl hover:bg-white/10 text-slate-200">مقایسه با مرورگرها</a>
+            <a href="#download-center" onclick="toggleMobileMenu()" class="block px-3 py-2.5 rounded-xl hover:bg-white/10 text-slate-200">مرکز دانلود و نصب</a>
+            <a href="#faq" onclick="toggleMobileMenu()" class="block px-3 py-2.5 rounded-xl hover:bg-white/10 text-slate-200">سوالات متداول</a>
+        </div>
+    </header>
+
+    <!-- بدنه اصلی سایت -->
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 flex-1">
+
+        <!-- ۱. بخش هیرو (Hero Section) -->
+        <section class="pt-14 pb-16 sm:pt-24 sm:pb-24 text-center relative">
+            <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full glass-card text-xs sm:text-sm text-slate-200 mb-7 reveal visible">
+                <span class="relative flex h-2.5 w-2.5">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-cyan-400"></span>
+                </span>
+                <span>نسخه بتای دسکتاپ منتشر شد • مخصوص ویندوز ۱۰ و ۱۱</span>
+            </div>
+
+            <h1 class="text-4xl sm:text-6xl lg:text-7xl font-black text-chrome mb-6 leading-[1.2] tracking-tight reveal visible">
+                مرورگر دضغیب؛<br>
+                <span class="text-3xl sm:text-5xl lg:text-6xl font-extrabold">کنترل مطلق روی وب، شبکه و حریم خصوصی</span>
+            </h1>
+
+            <p class="text-sm sm:text-lg text-slate-400 max-w-3xl mx-auto mb-10 leading-relaxed reveal visible">
+                یک مرورگر دسکتاپ سریع، سبک و اختصاصی بر پایه هسته Chromium/Electron که اتصال داخلی به <strong class="text-slate-200 font-semibold">V2Ray</strong>، سیستم ضدتشخیص تغییر تب، مدیریت و شبیه‌سازی اختلال دوربین و میکروفون و بیش از <strong class="text-slate-200 font-semibold">۳۲ ابزار و بازی آفلاین</strong> را یکجا در اختیار شما می‌گذارد.
+            </p>
+
+            <!-- دکمه‌های دانلود مستقیم -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16 reveal visible">
+                <a href="https://my.uupload.ir/dl/n2JWVmeV" target="_blank" rel="noopener noreferrer"
+                   class="btn-glow-primary w-full sm:w-auto px-8 py-4 rounded-2xl font-extrabold text-sm sm:text-base flex items-center justify-center gap-3">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>دانلود نسخه نصبی (Setup)</span>
+                </a>
+
+                <a href="https://my.uupload.ir/dl/VXwb7arM" target="_blank" rel="noopener noreferrer"
+                   class="btn-glow-glass w-full sm:w-auto px-8 py-4 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-3">
+                    <svg class="w-5 h-5 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                    </svg>
+                    <span>دانلود نسخه پرتابل (Portable)</span>
+                </a>
+            </div>
+
+            <!-- نوار آمار انیمیشن‌دار -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto reveal">
+                <div class="glass-card rounded-3xl p-5 sm:p-6 text-center">
+                    <div class="text-2xl sm:text-3xl font-black text-white mb-1" data-count="32" data-prefix="+">+0</div>
+                    <div class="text-xs sm:text-sm text-slate-400">مینی‌اپ و بازی کاملاً آفلاین</div>
+                </div>
+                <div class="glass-card rounded-3xl p-5 sm:p-6 text-center">
+                    <div class="text-2xl sm:text-3xl font-black text-cyan-300 mb-1" data-count="4" data-suffix=" پروتکل">0</div>
+                    <div class="text-xs sm:text-sm text-slate-400">پشتیبانی مستقیم Xray / V2Ray</div>
+                </div>
+                <div class="glass-card rounded-3xl p-5 sm:p-6 text-center">
+                    <div class="text-2xl sm:text-3xl font-black text-purple-300 mb-1" data-count="100" data-suffix="٪">0</div>
+                    <div class="text-xs sm:text-sm text-slate-400">کنترل و فیلتر زنده صدا و تصویر</div>
+                </div>
+                <div class="glass-card rounded-3xl p-5 sm:p-6 text-center">
+                    <div class="text-2xl sm:text-3xl font-black text-emerald-300 mb-1" data-count="3" data-suffix=" ثانیه">0</div>
+                    <div class="text-xs sm:text-sm text-slate-400">انیمیشن بوت سینمایی اختصاصی</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ۲. گرید جامع تمام قابلیت‌ها (Bento Glass Grid) -->
+        <section id="features" class="py-16 sm:py-24">
+            <div class="text-center mb-14 reveal">
+                <span class="inline-block px-3.5 py-1 rounded-full glass-card text-xs text-cyan-300 font-semibold mb-3">امکانات کلیدی نسخه بتا</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-chrome mb-3">همه قابلیت‌های مرورگر دضغیب در یک نگاه</h2>
+                <p class="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto">
+                    موس را روی کارت‌ها حرکت دهید و با تک‌تک ابزارهایی که دضغیب را از مرورگرهای معمولی متمایز می‌کند آشنا شوید.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- کارت ۱: V2Ray داخلی -->
+                <article class="glass-card rounded-3xl p-7 flex flex-col justify-between reveal">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/25 flex items-center justify-center text-cyan-300 mb-5">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-3">اتصال داخلی به V2Ray (هسته Xray)</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed mb-5">
+                            هسته <span dir="ltr" class="font-mono text-slate-200">xray.exe</span> مستقیماً داخل مرورگر اجرا می‌شود. کانفیگ‌های <span dir="ltr" class="font-mono text-cyan-200">vless</span>، <span dir="ltr" class="font-mono text-cyan-200">vmess</span>، <span dir="ltr" class="font-mono text-cyan-200">trojan</span> و <span dir="ltr" class="font-mono text-cyan-200">ss</span> را بدون نیاز به روشن کردن VPN روی کل سیستم متصل کنید.
+                        </p>
+                    </div>
+                    <div class="pt-4 border-t border-white/10 flex flex-wrap gap-2 text-[11px] text-cyan-200">
+                        <span class="px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/20">پروکسی مستقل مرورگر</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/20">بدون اختلال در ویندوز</span>
+                    </div>
+                </article>
+
+                <!-- کارت ۲: ضد ردیابی و دور زدن تشخیص تب -->
+                <article class="glass-card rounded-3xl p-7 flex flex-col justify-between reveal">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-purple-300 mb-5">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-3">ضد تشخیص تغییر تب و جعل هویت</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed mb-5">
+                            با تزریق اسکریپت‌های اختصاصی، رویدادهای خروج از تب (<span dir="ltr" class="font-mono text-slate-200">visibilitychange</span>) را مهار می‌کند تا در کلاس‌ها و آزمون‌های آنلاین، تغییر تب شما تشخیص داده نشود. همچنین امکان تغییر <span dir="ltr" class="font-mono text-slate-200">User-Agent</span> فراهم است.
+                        </p>
+                    </div>
+                    <div class="pt-4 border-t border-white/10 flex flex-wrap gap-2 text-[11px] text-purple-200">
+                        <span class="px-2.5 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20">Anti-Tab Switch</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20">User-Agent Spoofing</span>
+                    </div>
+                </article>
+
+                <!-- کارت ۳: مدیریت هوشمند دوربین و میکروفون (خش و افکت افت کیفیت/لودینگ) -->
+                <article class="glass-card rounded-3xl p-7 flex flex-col justify-between reveal">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-400/25 flex items-center justify-center text-rose-300 mb-5">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-3">کنترل و افکت زنده دوربین و میکروفون</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed mb-5">
+                            علاوه بر قطع و وصل لحظه‌ای دسترسی سایت‌ها، می‌توانید به‌صورت زنده روی میکروفون <strong class="text-rose-200">افکت خش و نویز</strong> بیندازید و روی تصویر وب‌کم <strong class="text-rose-200">افکت افت کیفیت همراه با لودینگ</strong> اعمال کنید!
+                        </p>
+                    </div>
+                    <div class="pt-4 border-t border-white/10 flex flex-wrap gap-2 text-[11px] text-rose-200">
+                        <span class="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/20">خش روی میکروفون</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/20">افت کیفیت + لودینگ تصویر</span>
+                    </div>
+                </article>
+
+                <!-- کارت ۴: دضغیب وب‌استور آفلاین -->
+                <article class="glass-card rounded-3xl p-7 flex flex-col justify-between reveal">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-400/25 flex items-center justify-center text-amber-300 mb-5">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-3">دضغیب وب‌استور (+۳۲ ابزار آفلاین)</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed mb-5">
+                            مجموعه‌ای غنی از افزونه‌های فارسی‌سازی‌شده شامل ابزارهای درسی (جدول تناوبی، رسم نمودار، حل معادله) و بازی‌های سه‌بعدی و کلاسیک (تتریس، ۲۰۴۸، بازی‌های Three.js) که کاملاً بدون اینترنت اجرا می‌شوند.
+                        </p>
+                    </div>
+                    <div class="pt-4 border-t border-white/10 flex flex-wrap gap-2 text-[11px] text-amber-200">
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20">۱۰۰٪ آفلاین</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20">ذخیره خودکار افزونه‌ها</span>
+                    </div>
+                </article>
+
+                <!-- کارت ۵: امکانات بومی، AdBlocker و گنجور -->
+                <article class="glass-card rounded-3xl p-7 flex flex-col justify-between reveal">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-300 mb-5">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.747 0-3.332.477-4.5 1.253"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-3">امکانات بومی، مترجم و ویجت گنجور</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed mb-5">
+                            مجهز به مسدودکننده داخلی تبلیغات (Ad-Blocker) برای وب‌گردی تمیز، مترجم سریع داخلی، بخش راهنمای جامع و قابل جستجو، و ویجت اختصاصی رباعیات خیام متصل به گنجور.
+                        </p>
+                    </div>
+                    <div class="pt-4 border-t border-white/10 flex flex-wrap gap-2 text-[11px] text-emerald-200">
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20">Ad-Blocker داخلی</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20">مترجم + گنجور</span>
+                    </div>
+                </article>
+
+                <!-- کارت ۶: معماری Electron و مدیریت کامل -->
+                <article class="glass-card rounded-3xl p-7 flex flex-col justify-between reveal">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/25 flex items-center justify-center text-sky-300 mb-5">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-3">تب‌های عمودی، نشست‌ها و بوت سینمایی</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed mb-5">
+                            ساخته‌شده بر پایه موتور مدرن Electron/Chromium با پشتیبانی کامل از تب‌های عمودی، بوکمارک، تاریخچه، دانلود منیجر، ذخیره خودکار تنظیمات بین نشست‌ها و انیمیشن شروع ۳ ثانیه‌ای روی Canvas.
+                        </p>
+                    </div>
+                    <div class="pt-4 border-t border-white/10 flex flex-wrap gap-2 text-[11px] text-sky-200">
+                        <span class="px-2.5 py-1 rounded-lg bg-sky-500/10 border border-sky-500/20">تب‌های عمودی</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-sky-500/10 border border-sky-500/20">نسخه نصبی و پرتابل</span>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- ۳. بررسی عمیق فنی و تعاملی (Deep Dive Tabs - بدون پیش‌نمایش مرورگر) -->
+        <section id="deepdive" class="py-16 sm:py-24">
+            <div class="glass-card rounded-[2rem] p-6 sm:p-10 lg:p-12 reveal">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 border-b border-white/10 pb-8">
+                    <div>
+                        <span class="text-xs text-cyan-400 font-semibold tracking-wide">معماری و جزئیات عملکرد</span>
+                        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-2">زیرساخت دضغیب چطور کار می‌کند؟</h2>
+                    </div>
+
+                    <!-- دکمه‌های تب بررسی فنی -->
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="switchDeepTab('network', this)" class="deep-tab pill-active px-4 py-2.5 rounded-xl border border-white/10 bg-white/5 text-xs sm:text-sm font-semibold text-slate-300 transition cursor-pointer">
+                            ⚡ شبکه و V2Ray
+                        </button>
+                        <button type="button" onclick="switchDeepTab('media', this)" class="deep-tab px-4 py-2.5 rounded-xl border border-white/10 bg-white/5 text-xs sm:text-sm font-semibold text-slate-300 hover:bg-white/10 transition cursor-pointer">
+                            🎙️ افکت دوربین و میکروفون
+                        </button>
+                        <button type="button" onclick="switchDeepTab('privacy', this)" class="deep-tab px-4 py-2.5 rounded-xl border border-white/10 bg-white/5 text-xs sm:text-sm font-semibold text-slate-300 hover:bg-white/10 transition cursor-pointer">
+                            🛡️ ضدردیابی و تب مخفی
+                        </button>
+                        <button type="button" onclick="switchDeepTab('core', this)" class="deep-tab px-4 py-2.5 rounded-xl border border-white/10 bg-white/5 text-xs sm:text-sm font-semibold text-slate-300 hover:bg-white/10 transition cursor-pointer">
+                            ⚙️ هسته و امکانات بومی
+                        </button>
+                    </div>
+                </div>
+
+                <!-- محتوای پویا -->
+                <div id="deepDiveContent" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start transition-opacity duration-300">
+                    <!-- توسط JS پر می‌شود -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ۴. کاوشگر دضغیب وب‌استور (+۳۲ افزونه و بازی آفلاین) -->
+        <section id="webstore" class="py-16 sm:py-24">
+            <div class="text-center mb-10 reveal">
+                <span class="inline-block px-3.5 py-1 rounded-full glass-card text-xs text-amber-300 font-semibold mb-3">اجرای ۱۰۰٪ آفلاین و بدون نیاز به اینترنت</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-chrome mb-3">دضغیب وب‌استور؛ بیش از ۳۲ ابزار و بازی آماده</h2>
+                <p class="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto">
+                    از ابزارهای درسی و علمی گرفته تا بازی‌های سه‌بعدی و فکری کلاسیک؛ همه در داخل مرورگر نصب و آماده اجرا هستند.
+                </p>
+            </div>
+
+            <!-- نوار جستجو و فیلتر دسته‌بندی -->
+            <div class="glass-card rounded-3xl p-4 sm:p-5 mb-8 flex flex-col md:flex-row items-center justify-between gap-4 reveal">
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <button type="button" onclick="setStoreCategory('all', this)" class="store-pill pill-active px-4 py-2 rounded-xl border border-white/10 bg-white/5 text-xs sm:text-sm text-slate-200 transition cursor-pointer">همه ابزارها</button>
+                    <button type="button" onclick="setStoreCategory('study', this)" class="store-pill px-4 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs sm:text-sm text-slate-300 transition cursor-pointer">📚 درسی و علمی</button>
+                    <button type="button" onclick="setStoreCategory('3d', this)" class="store-pill px-4 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs sm:text-sm text-slate-300 transition cursor-pointer">🚀 سه‌بعدی و Canvas</button>
+                    <button type="button" onclick="setStoreCategory('classic', this)" class="store-pill px-4 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs sm:text-sm text-slate-300 transition cursor-pointer">🧩 فکری و کلاسیک</button>
+                    <button type="button" onclick="setStoreCategory('utility', this)" class="store-pill px-4 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs sm:text-sm text-slate-300 transition cursor-pointer">🛠️ کاربردی</button>
+                </div>
+
+                <div class="relative w-full md:w-72">
+                    <input type="text" id="storeSearch" oninput="renderStore()" placeholder="جستجو در وب‌استور (مثلاً: تتریس، نمودار...)"
+                        class="w-full bg-black/40 border border-white/10 focus:border-cyan-400/50 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none transition">
+                </div>
+            </div>
+
+            <!-- گرید آیتم‌های وب‌استور -->
+            <div id="storeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 reveal">
+                <!-- توسط JS رندر می‌شود -->
+            </div>
+        </section>
+
+        <!-- ۵. جدول مقایسه دضغیب با مرورگرهای معمولی -->
+        <section id="compare" class="py-16 sm:py-24">
+            <div class="text-center mb-12 reveal">
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-chrome mb-3">چرا دضغیب به جای مرورگرهای معمولی؟</h2>
+                <p class="text-sm sm:text-base text-slate-400">مقایسه مستقیم امکانات پیش‌فرض دضغیب با مرورگرهای رایج بازار</p>
+            </div>
+
+            <div class="glass-card rounded-3xl overflow-hidden reveal">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right border-collapse">
+                        <thead>
+                            <tr class="border-b border-white/10 bg-white/[0.03] text-xs sm:text-sm text-slate-300">
+                                <th class="py-4 px-5 font-bold">قابلیت</th>
+                                <th class="py-4 px-5 font-extrabold text-cyan-300">مرورگر دضغیب (بتا)</th>
+                                <th class="py-4 px-5 font-semibold text-slate-400">مرورگرهای معمولی</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5 text-xs sm:text-sm">
+                            <tr class="hover:bg-white/[0.03] transition">
+                                <td class="py-4 px-5 font-medium text-white">اتصال داخلی به V2Ray (vless / vmess / trojan / ss)</td>
+                                <td class="py-4 px-5 text-emerald-400 font-semibold">✓ داخلی و بدون نیاز به VPN سیستم</td>
+                                <td class="py-4 px-5 text-slate-500">✕ نیازمند نرم‌افزار جانبی</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.03] transition">
+                                <td class="py-4 px-5 font-medium text-white">تغییر تب بدون تشخیص توسط سایت‌ها</td>
+                                <td class="py-4 px-5 text-emerald-400 font-semibold">✓ فعال و داخلی (Anti-Tab Switch)</td>
+                                <td class="py-4 px-5 text-slate-500">✕ خروج از تب گزارش می‌شود</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.03] transition">
+                                <td class="py-4 px-5 font-medium text-white">افکت خش میکروفون و افت کیفیت/لودینگ دوربین</td>
+                                <td class="py-4 px-5 text-emerald-400 font-semibold">✓ کنترل زنده و اختصاصی</td>
+                                <td class="py-4 px-5 text-slate-500">✕ فقط قطع یا وصل ساده</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.03] transition">
+                                <td class="py-4 px-5 font-medium text-white">جعل هویت (User-Agent) و مسدودساز تبلیغات</td>
+                                <td class="py-4 px-5 text-emerald-400 font-semibold">✓ آماده و یکپارچه</td>
+                                <td class="py-4 px-5 text-slate-500">✕ نیازمند نصب اکستنشن‌های جداگانه</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.03] transition">
+                                <td class="py-4 px-5 font-medium text-white">ابزارهای درسی، بازی‌های آفلاین و ویجت گنجور</td>
+                                <td class="py-4 px-5 text-emerald-400 font-semibold">✓ بیش از ۳۲ مینی‌اپ بومی آفلاین</td>
+                                <td class="py-4 px-5 text-slate-500">✕ ندارد</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.03] transition">
+                                <td class="py-4 px-5 font-medium text-white">ارائه هم‌زمان نسخه نصبی (Setup) و پرتابل</td>
+                                <td class="py-4 px-5 text-emerald-400 font-semibold">✓ هر دو نسخه آماده دانلود</td>
+                                <td class="py-4 px-5 text-slate-500">− اغلب فقط نصبی</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ۶. مرکز دانلود و راهنمای گام‌به‌گام نصب -->
+        <section id="download-center" class="py-16 sm:py-24">
+            <div class="text-center mb-12 reveal">
+                <span class="inline-block px-3.5 py-1 rounded-full glass-card text-xs text-emerald-300 font-semibold mb-3">آماده دانلود برای ویندوز ۶۴ بیتی</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-chrome mb-3">مرکز دانلود نسخه بتای دضغیب</h2>
+                <p class="text-sm sm:text-base text-slate-400">نسخه متناسب با نیاز خود را انتخاب کنید؛ هر دو نسخه امکانات کاملاً یکسانی دارند</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10 reveal">
+                <!-- کارت نسخه نصبی -->
+                <div class="glass-card rounded-3xl p-7 sm:p-8 flex flex-col justify-between border-cyan-400/20">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-bold">پیشنهادی برای استفاده روزمره</span>
+                            <span class="text-xs text-slate-400 font-mono">EXE • Setup</span>
+                        </div>
+                        <h3 class="text-2xl font-extrabold text-white mb-2">نسخه نصبی (Setup)</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed mb-6">
+                            نصب استاندارد روی ویندوز همراه با ایجاد شورتکات روی دسکتاپ و منوی استارت، و ذخیره منظم تنظیمات و افزونه‌ها.
+                        </p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <a href="https://my.uupload.ir/dl/n2JWVmeV" target="_blank" rel="noopener noreferrer"
+                           class="btn-glow-primary flex-1 py-3.5 px-5 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2">
+                            <span>دانلود نسخه نصبی</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                        </a>
+                        <button type="button" onclick="copyLink('https://my.uupload.ir/dl/n2JWVmeV')"
+                            class="btn-glow-glass py-3.5 px-4 rounded-2xl text-xs font-semibold cursor-pointer">
+                            کپی لینک
+                        </button>
+                    </div>
+                </div>
+
+                <!-- کارت نسخه پرتابل -->
+                <div class="glass-card rounded-3xl p-7 sm:p-8 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-3 py-1 rounded-full bg-purple-500/15 border border-purple-400/30 text-purple-300 text-xs font-bold">بدون نیاز به نصب</span>
+                            <span class="text-xs text-slate-400 font-mono">Portable</span>
+                        </div>
+                        <h3 class="text-2xl font-extrabold text-white mb-2">نسخه پرتابل (Portable)</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed mb-6">
+                            اجرای مستقیم و سریع بدون نیاز به فرآیند نصب در ویندوز؛ ایده‌آل برای نگهداری روی فلش‌مموری یا تست سریع در سیستم‌های مختلف.
+                        </p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <a href="https://my.uupload.ir/dl/VXwb7arM" target="_blank" rel="noopener noreferrer"
+                           class="btn-glow-glass flex-1 py-3.5 px-5 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 border-white/20">
+                            <span>دانلود نسخه پرتابل</span>
+                            <svg class="w-4 h-4 text-purple-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                            </svg>
+                        </a>
+                        <button type="button" onclick="copyLink('https://my.uupload.ir/dl/VXwb7arM')"
+                            class="btn-glow-glass py-3.5 px-4 rounded-2xl text-xs font-semibold cursor-pointer">
+                            کپی لینک
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ۳ مرحله نصب -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8 reveal">
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/15 text-white font-extrabold flex items-center justify-center mb-4 text-sm">۱</div>
+                    <h4 class="font-bold text-white mb-2">دریافت فایل</h4>
+                    <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">یکی از دو نسخه نصبی یا پرتابل را از لینک‌های بالا دانلود کنید.</p>
+                </div>
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/15 text-white font-extrabold flex items-center justify-center mb-4 text-sm">۲</div>
+                    <h4 class="font-bold text-white mb-2">تایید هشدار ویندوز</h4>
+                    <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">اگر صفحه آبی SmartScreen ظاهر شد، روی <span dir="ltr" class="text-slate-200 font-semibold">More info</span> و سپس <span dir="ltr" class="text-slate-200 font-semibold">Run anyway</span> بزنید.</p>
+                </div>
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="w-9 h-9 rounded-xl bg-white/10 border border-white/15 text-white font-extrabold flex items-center justify-center mb-4 text-sm">۳</div>
+                    <h4 class="font-bold text-white mb-2">اتصال و شروع وب‌گردی</h4>
+                    <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">کانفیگ V2Ray خود را وارد کنید، ابزارهای دلخواهتان را از وب‌استور بردارید و آزادانه وب‌گردی کنید.</p>
+                </div>
+            </div>
+
+            <!-- باکس راهنمای SmartScreen -->
+            <div class="glass-card rounded-2xl p-5 sm:p-6 border-amber-400/25 flex items-start gap-4 reveal">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0 text-lg">
+                    ⚠️
+                </div>
+                <div class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    <strong class="text-amber-300 font-bold block mb-1">چرا ویندوز هنگام اجرا پیام SmartScreen نشان می‌دهد؟</strong>
+                    چون مرورگر دضغیب یک پروژه مستقل در مرحله <strong>بتا</strong> است و گواهی امضای پولی مایکروسافت ندارد، ویندوز به صورت پیش‌فرض برای فایل‌های اجرایی ناشناس پیام <span dir="ltr" class="font-mono text-white bg-white/10 px-1.5 py-0.5 rounded text-xs">Windows protected your PC</span> نمایش می‌دهد. کافیست روی <span dir="ltr" class="font-bold text-white">More info</span> و بعد <span dir="ltr" class="font-bold text-white">Run anyway</span> کلیک کنید.
+                </div>
+            </div>
+        </section>
+
+        <!-- ۷. سوالات متداول (FAQ Accordion) -->
+        <section id="faq" class="py-16 sm:py-24 max-w-4xl mx-auto">
+            <div class="text-center mb-12 reveal">
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-chrome mb-3">سوالات متداول</h2>
+                <p class="text-sm sm:text-base text-slate-400">پاسخ به پرسش‌های پرتکرار درباره نصب و قابلیت‌های دضغیب</p>
+            </div>
+
+            <div class="space-y-3.5 reveal">
+                <div class="glass-card rounded-2xl overflow-hidden">
+                    <button type="button" onclick="toggleFaq(this)" class="w-full p-5 sm:p-6 text-right flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-white cursor-pointer">
+                        <span>آیا برای استفاده از V2Ray داخلی باید برنامه فیلترشکن دیگری روی سیستم باشد؟</span>
+                        <span class="faq-icon text-cyan-300 text-xl font-light transition-transform duration-300">+</span>
+                    </button>
+                    <div class="faq-body hidden px-5 sm:px-6 pb-6 text-xs sm:text-sm text-slate-400 leading-relaxed border-t border-white/5 pt-4">
+                        خیر؛ هسته Xray مستقیماً درون دضغیب تعبیه شده است. کافیست کانفیگ‌های vless، vmess، trojan یا ss خود را در پنل V2Ray مرورگر پیست کنید تا فقط ترافیک دضغیب از تونل عبور کند و بقیه برنامه‌های ویندوز بدون تغییر بمانند.
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl overflow-hidden">
+                    <button type="button" onclick="toggleFaq(this)" class="w-full p-5 sm:p-6 text-right flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-white cursor-pointer">
+                        <span>افکت خش میکروفون و افت کیفیت دوربین دقیقاً چه کاری انجام می‌دهد؟</span>
+                        <span class="faq-icon text-cyan-300 text-xl font-light transition-transform duration-300">+</span>
+                    </button>
+                    <div class="faq-body hidden px-5 sm:px-6 pb-6 text-xs sm:text-sm text-slate-400 leading-relaxed border-t border-white/5 pt-4">
+                        در بخش کنترل زنده دوربین و میکروفون، علاوه بر مسدودسازی کامل، می‌توانید به‌صورت آنی روی صدای میکروفون خش و نویز اضافه کنید و روی تصویر وب‌کم افکت کاهش کیفیت همراه با حالت لودینگ قرار دهید تا خروجی مدیا کاملاً در کنترل شما باشد.
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl overflow-hidden">
+                    <button type="button" onclick="toggleFaq(this)" class="w-full p-5 sm:p-6 text-right flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-white cursor-pointer">
+                        <span>قابلیت ضدتشخیص تغییر تب برای چه سایت‌هایی کاربرد دارد؟</span>
+                        <span class="faq-icon text-cyan-300 text-xl font-light transition-transform duration-300">+</span>
+                    </button>
+                    <div class="faq-body hidden px-5 sm:px-6 pb-6 text-xs sm:text-sm text-slate-400 leading-relaxed border-t border-white/5 pt-4">
+                        این قابلیت رویدادهای مرورگر مانند <span dir="ltr" class="font-mono text-slate-200">visibilitychange</span> را کنترل می‌کند تا سایت‌های کلاس آنلاین یا آزمون نتوانند متوجه جابه‌جایی شما بین تب‌ها یا پنجره‌ها شوند.
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl overflow-hidden">
+                    <button type="button" onclick="toggleFaq(this)" class="w-full p-5 sm:p-6 text-right flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-white cursor-pointer">
+                        <span>آیا بازی‌ها و ابزارهای دضغیب وب‌استور نیاز به اینترنت دارند؟</span>
+                        <span class="faq-icon text-cyan-300 text-xl font-light transition-transform duration-300">+</span>
+                    </button>
+                    <div class="faq-body hidden px-5 sm:px-6 pb-6 text-xs sm:text-sm text-slate-400 leading-relaxed border-t border-white/5 pt-4">
+                        خیر؛ بیش از ۳۲ مینی‌اپ درسی، علمی و بازی‌های سبک و سه‌بعدی در وب‌استور دضغیب کاملاً به‌صورت آفلاین داخل مرورگر اجرا می‌شوند و تنظیمات آن‌ها بین نشست‌های مختلف ذخیره می‌ماند.
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl overflow-hidden">
+                    <button type="button" onclick="toggleFaq(this)" class="w-full p-5 sm:p-6 text-right flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-white cursor-pointer">
+                        <span>تفاوت نسخه نصبی (Setup) و پرتابل (Portable) چیست؟</span>
+                        <span class="faq-icon text-cyan-300 text-xl font-light transition-transform duration-300">+</span>
+                    </button>
+                    <div class="faq-body hidden px-5 sm:px-6 pb-6 text-xs sm:text-sm text-slate-400 leading-relaxed border-t border-white/5 pt-4">
+                        از نظر امکانات هیچ تفاوتی ندارند. نسخه نصبی به‌صورت دائمی در ویندوز نصب می‌شود، اما نسخه پرتابل بدون نیاز به نصب و تنها با یک کلیک قابل اجراست.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- فوتر شیشه‌ای -->
+    <footer class="border-t border-white/10 bg-[#05070c]/80 backdrop-blur-2xl mt-12">
+        <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="text-center md:text-right">
+                <div class="font-extrabold text-white text-lg">مرورگر دضغیب (Dazghib)</div>
+                <p class="text-xs text-slate-500 mt-1">نسخه بتای دسکتاپ ویندوز • سرعت، آزادی و حریم خصوصی واقعی</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-5 text-xs text-slate-400">
+                <a href="#features" class="hover:text-white transition">امکانات</a>
+                <a href="#deepdive" class="hover:text-white transition">بررسی فنی</a>
+                <a href="#webstore" class="hover:text-white transition">وب‌استور</a>
+                <a href="#download-center" class="hover:text-white transition">دانلود</a>
+                <button type="button" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="px-3 py-1.5 rounded-lg glass-card text-slate-200 hover:text-white cursor-pointer">
+                    ↑ بازگشت به بالا
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- پیام Toast جایگزین alert -->
+    <div id="toast" class="fixed bottom-6 left-6 z-50 hidden px-5 py-3 rounded-2xl glass-card border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-semibold shadow-2xl">
+        لینک دانلود با موفقیت کپی شد!
+    </div>
+
+    <script>
+        // =========================================================================
+        // ۱. افکت نورپردازی تعاملی روی کارت‌های شیشه‌ای هنگام حرکت موس (Spotlight Glass)
+        // =========================================================================
+        function initGlassSpotlight() {
+            document.addEventListener('mousemove', (e) => {
+                const cards = document.querySelectorAll('.glass-card');
+                cards.forEach((card) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    card.style.setProperty('--mouse-x', `${x}px`);
+                    card.style.setProperty('--mouse-y', `${y}px`);
+                });
+            });
+        }
+
+        // =========================================================================
+        // ۲. نوار پیشرفت اسکرول و انیمیشن ظاهر شدن عناصر (Scroll Reveal + Counters)
+        // =========================================================================
+        window.addEventListener('scroll', () => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+            document.getElementById('scrollProgress').style.width = `${progress}%`;
+        });
+
+        function animateCounter(el) {
+            const target = parseInt(el.getAttribute('data-count'), 10);
+            const prefix = el.getAttribute('data-prefix') || '';
+            const suffix = el.getAttribute('data-suffix') || '';
+            const duration = 1200;
+            const startTime = performance.now();
+
+            function update(now) {
+                const elapsed = now - startTime;
+                const ratio = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - ratio, 3);
+                const current = Math.round(target * eased);
+                el.textContent = `${prefix}${current.toLocaleString('fa-IR')}${suffix}`;
+                if (ratio < 1) requestAnimationFrame(update);
+            }
+            requestAnimationFrame(update);
+        }
+
+        function initScrollObserver() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                        // اجرای شمارنده اگر داخل المان بود
+                        entry.target.querySelectorAll('[data-count]').forEach((counter) => {
+                            if (!counter.dataset.animated) {
+                                counter.dataset.animated = 'true';
+                                animateCounter(counter);
+                            }
+                        });
+                    }
+                });
+            }, { threshold: 0.12 });
+
+            document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+        }
+
+        // =========================================================================
+        // ۳. داده‌ها و منطق تب‌های بررسی عمیق فنی (Deep Dive)
+        // =========================================================================
+        const deepDiveData = {
+            network: {
+                title: 'موتور شبکه و اتصال مستقل V2Ray',
+                subtitle: 'عبور از فیلترینگ بدون دستکاری تنظیمات کل سیستم',
+                desc: 'مرورگر دضغیب به جای وابستگی به نرم‌افزارهای جانبی، هسته رسمی Xray را مستقیماً در پس‌زمینه مدیریت می‌کند. با وارد کردن لینک کانفیگ، یک پروکسی محلی اختصاصی فقط برای تب‌های دضغیب ایجاد می‌شود.',
+                bullets: [
+                    'پشتیبانی کامل از لینک‌های vless، vmess، trojan و Shadowsocks (ss)',
+                    'عدم نیاز به روشن کردن VPN روی کل ویندوز (برنامه‌های دیگر مثل بازی‌ها یا پیام‌رسان‌ها بدون تغییر می‌مانند)',
+                    'اتصال سریع و مدیریت مستقیم کانفیگ‌ها از داخل محیط مرورگر',
+                    'حفظ سرعت بالا و کاهش مصرف منابع سیستم در مقایسه با اجرای هم‌زمان چند برنامه'
+                ],
+                specs: [
+                    { label: 'هسته شبکه', value: 'Xray Core (داخلی)' },
+                    { label: 'پروتکل‌ها', value: 'VLESS / VMess / Trojan / SS' },
+                    { label: 'محدوده اثر', value: 'مستقل در سطح مرورگر' }
+                ]
+            },
+            media: {
+                title: 'کنترل زنده و شبیه‌سازی اختلال دوربین و میکروفون',
+                subtitle: 'مدیریت کامل صدا و تصویر ارسالی به وب‌سایت‌ها',
+                desc: 'در دضغیب دسترسی وب‌سایت‌ها به وب‌کم و میکروفون صرفاً به «مجاز یا غیرمجاز» محدود نمی‌شود. شما می‌توانید به‌صورت زنده روی استریم صدا و تصویر خود فیلتر اعمال کنید.',
+                bullets: [
+                    'اعمال افکت خش و نویز (Static) روی صدای میکروفون به‌صورت زنده',
+                    'اعمال افکت افت کیفیت همراه با لودینگ روی تصویر وب‌کم برای شبیه‌سازی ضعف ارتباط',
+                    'قطع و وصل آنی دسترسی سخت‌افزاری دوربین و میکروفون برای جلوگیری از جاسوسی سایت‌ها',
+                    'عملکرد یکپارچه روی سامانه‌های کلاس آنلاین، جلسات ویدیویی و آزمون‌ها'
+                ],
+                specs: [
+                    { label: 'فیلتر میکروفون', value: 'خش و نویز زنده (Static)' },
+                    { label: 'فیلتر وب‌کم', value: 'افت کیفیت + افکت لودینگ' },
+                    { label: 'حالت امنیتی', value: 'مسدودسازی آنی دسترسی' }
+                ]
+            },
+            privacy: {
+                title: 'ضد ردیابی، تغییر تب مخفی و جعل هویت',
+                subtitle: 'آزادی عمل کامل در کلاس‌ها، آزمون‌ها و وب‌گردی روزمره',
+                desc: 'بسیاری از وب‌سایت‌ها از طریق APIهای مرورگر تشخیص می‌دهند که چه زمانی تب را عوض کرده یا از پنجره خارج شده‌اید. دضغیب این سیگنال‌ها را مهار کرده و هویت مرورگر شما را پنهان نگه می‌دارد.',
+                bullets: [
+                    'مسدودسازی رویدادهای تشخیص تغییر تب (Anti-Tab Switch / visibilitychange)',
+                    'امکان تغییر هویت فنی مرورگر (User-Agent Spoofing) برای جلوگیری از ردیابی',
+                    'مسدودکننده داخلی تبلیغات (Ad-Blocker) برای حذف بنرها و اسکریپت‌های مزاحم',
+                    'حفظ حریم خصوصی بدون ارسال داده‌های کاربران به سرورهای ثالث'
+                ],
+                specs: [
+                    { label: 'مخفی‌سازی تب', value: 'تزریق اسکریپت اختصاصی' },
+                    { label: 'جعل هویت', value: 'User-Agent Spoofing' },
+                    { label: 'تبلیغات', value: 'Ad-Blocker فعال داخلی' }
+                ]
+            },
+            core: {
+                title: 'هسته مدرن Electron و امکانات بومی فارسی',
+                subtitle: 'تجربه‌ای روان، کامل و آماده برای کاربران ایرانی',
+                desc: 'دضغیب بر پایه Electron (موتور کرومیوم) توسعه یافته و تمامی ابزارهای پایه یک مرورگر مدرن را در کنار امکانات بومی و آفلاین در خود جای داده است.',
+                bullets: [
+                    'پشتیبانی از تب‌های عمودی، بوکمارک‌ها، تاریخچه (History) و دانلود منیجر داخلی',
+                    'انیمیشن بوت سینمایی ۳ ثانیه‌ای هنگام شروع مرورگر (اجراشده روی Canvas)',
+                    'ذخیره خودکار تنظیمات، افزونه‌ها و وضعیت مرورگر بین نشست‌های مختلف',
+                    'دارای مترجم داخلی، بخش راهنمای قابل جستجو و ویجت رباعیات خیام متصل به گنجور'
+                ],
+                specs: [
+                    { label: 'موتور پردازش', value: 'Electron / Chromium' },
+                    { label: 'بومی‌سازی', value: 'مترجم + ویجت گنجور + راهنما' },
+                    { label: 'انتشار', value: 'نسخه Setup و Portable' }
+                ]
+            }
+        };
+
+        function switchDeepTab(key, btn) {
+            if (btn) {
+                document.querySelectorAll('.deep-tab').forEach((el) => el.classList.remove('pill-active'));
+                btn.classList.add('pill-active');
+            }
+
+            const data = deepDiveData[key];
+            const container = document.getElementById('deepDiveContent');
+            container.style.opacity = '0';
+
+            setTimeout(() => {
+                container.innerHTML = `
+                    <div class="lg:col-span-7 space-y-5">
+                        <div>
+                            <h3 class="text-xl sm:text-2xl font-extrabold text-white mb-1">${data.title}</h3>
+                            <p class="text-xs sm:text-sm text-cyan-300 font-medium">${data.subtitle}</p>
+                        </div>
+                        <p class="text-sm text-slate-300 leading-relaxed">${data.desc}</p>
+                        <ul class="space-y-3 pt-2">
+                            ${data.bullets.map(b => `
+                                <li class="flex items-start gap-3 text-xs sm:text-sm text-slate-300">
+                                    <span class="w-5 h-5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 flex items-center justify-center shrink-0 mt-0.5 text-xs">✓</span>
+                                    <span class="leading-relaxed">${b}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                    <div class="lg:col-span-5 space-y-3.5">
+                        <div class="text-xs text-slate-400 font-semibold mb-2">مشخصات فنی این ماژول</div>
+                        ${data.specs.map(s => `
+                            <div class="p-4 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-between gap-4">
+                                <span class="text-xs text-slate-400">${s.label}</span>
+                                <span class="text-xs sm:text-sm font-bold text-white text-left">${s.value}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                container.style.opacity = '1';
+            }, 160);
+        }
+
+        // =========================================================================
+        // ۴. داده‌ها و فیلتر دضغیب وب‌استور (+۳۲ ابزار و بازی آفلاین)
+        // =========================================================================
+        const storeItems = [
+            { cat: 'study', tag: 'درسی و علمی', title: 'جدول تناوبی عناصر', desc: 'مشاهده کامل عناصر شیمیایی با جزئیات اتمی و دسته‌بندی رنگی.' },
+            { cat: 'study', tag: 'درسی و علمی', title: 'رسم نمودار توابع', desc: 'رسم سریع نمودارهای ریاضی و تحلیل نقاط بحرانی به‌صورت آفلاین.' },
+            { cat: 'study', tag: 'درسی و علمی', title: 'حل معادله و ماشین‌حساب', desc: 'حل معادلات ریاضی و محاسبات علمی و مهندسی در لحظه.' },
+            { cat: 'study', tag: 'درسی و علمی', title: 'جعبه لایتنر و معدل‌گیر', desc: 'مرور هوشمند لغات و محاسبه دقیق معدل درسی.' },
+            { cat: '3d', tag: 'سه‌بعدی', title: 'تونل سرعت سه‌بعدی', desc: 'بازی واکنشی و سرعتی با گرافیک روان WebGL / Three.js.' },
+            { cat: '3d', tag: 'سه‌بعدی', title: 'منظومه شمسی تعاملی', desc: 'گردش سه‌بعدی در مدار سیارات و مشاهده اطلاعات نجومی.' },
+            { cat: '3d', tag: 'سه‌بعدی', title: 'نبرد فضایی و برج‌سازی', desc: 'مجموعه بازی‌های آرکید و ایزومتریک سه‌بعدی بدون نیاز به اینترنت.' },
+            { cat: 'classic', tag: 'کلاسیک', title: 'تتریس (Tetris)', desc: 'نسخه روان و مدرن بازی محبوب چینش بلوک‌ها با ثبت رکورد.' },
+            { cat: 'classic', tag: 'کلاسیک', title: 'بازی فکری ۲۰۴۸', desc: 'ترکیب اعداد و چالش منطقی برای زمان‌های استراحت.' },
+            { cat: 'classic', tag: 'کلاسیک', title: 'سودوکو و مین‌یاب', desc: 'معماهای کلاسیک و سرگرم‌کننده با سطوح سختی مختلف.' },
+            { cat: 'classic', tag: 'کلاسیک', title: 'مار و آجرشکن', desc: 'بازی‌های نوستالژیک و سبک با اجرای سریع روی Canvas.' },
+            { cat: 'utility', tag: 'کاربردی', title: 'تست سرعت تایپ و حافظه', desc: 'سنجش و تقویت سرعت تایپ فارسی و انگلیسی + تمرین حافظه.' }
+        ];
+
+        let currentStoreCat = 'all';
+
+        function setStoreCategory(cat, btn) {
+            currentStoreCat = cat;
+            document.querySelectorAll('.store-pill').forEach((el) => el.classList.remove('pill-active'));
+            if (btn) btn.classList.add('pill-active');
+            renderStore();
+        }
+
+        function renderStore() {
+            const query = (document.getElementById('storeSearch').value || '').trim().toLowerCase();
+            const grid = document.getElementById('storeGrid');
+
+            const filtered = storeItems.filter((item) => {
+                const matchCat = currentStoreCat === 'all' || item.cat === currentStoreCat;
+                const matchQuery = !query || item.title.toLowerCase().includes(query) || item.desc.toLowerCase().includes(query) || item.tag.toLowerCase().includes(query);
+                return matchCat && matchQuery;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-slate-400">موردی با این عنوان پیدا نشد.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map((item) => `
+                <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 rounded-lg bg-white/5 border border-white/10 text-[11px] text-cyan-300 mb-3">${item.tag}</span>
+                        <h3 class="text-base font-bold text-white mb-1.5">${item.title}</h3>
+                        <p class="text-xs text-slate-400 leading-relaxed">${item.desc}</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-white/5 text-[11px] text-slate-500 flex items-center justify-between">
+                        <span>اجرای آفلاین</span>
+                        <span class="text-emerald-400">● آماده در مرورگر</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // =========================================================================
+        // ۵. منوی موبایل، آکاردئون FAQ و کپی لینک بدون alert
+        // =========================================================================
+        function toggleMobileMenu() {
+            document.getElementById('mobileMenu').classList.toggle('hidden');
+        }
+
+        function toggleFaq(btn) {
+            const body = btn.nextElementSibling;
+            const icon = btn.querySelector('.faq-icon');
+            const isHidden = body.classList.contains('hidden');
+
+            // بستن بقیه آیتم‌ها برای نظم بیشتر
+            document.querySelectorAll('.faq-body').forEach((el) => el.classList.add('hidden'));
+            document.querySelectorAll('.faq-icon').forEach((el) => {
+                el.textContent = '+';
+                el.style.transform = 'rotate(0deg)';
+            });
+
+            if (isHidden) {
+                body.classList.remove('hidden');
+                icon.textContent = '−';
+                icon.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        function copyLink(url) {
+            try {
+                const tempInput = document.createElement('textarea');
+                tempInput.value = url;
+                tempInput.style.position = 'fixed';
+                tempInput.style.opacity = '0';
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showToast('لینک دانلود با موفقیت کپی شد!');
+            } catch (err) {
+                showToast('امکان کپی خودکار نبود؛ روی دکمه دانلود کلیک کنید.');
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        // مقداردهی اولیه پس از بارگذاری کامل صفحه
+        window.onload = function () {
+            initGlassSpotlight();
+            initScrollObserver();
+            switchDeepTab('network', null);
+            renderStore();
+        };
+    </script>
+</body>
+</html>
